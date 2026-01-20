@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Visualizer - Real-time Codebase Visualization</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Highlight.js for syntax highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+
+  <!-- xterm.js for terminal -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header / Control Bar -->
+    <header class="control-bar">
+      <div class="control-bar-left">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
+            <circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/>
+          </svg>
+          <span class="logo-text">Code Visualizer</span>
+        </div>
+
+        <div class="path-input-container">
+          <input type="text" id="path-input" class="path-input" placeholder="Enter repository path...">
+          <button id="scan-btn" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            Scan
+          </button>
+        </div>
+      </div>
+
+      <div class="control-bar-center">
+        <div class="search-container">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="text" id="search-input" class="search-input" placeholder="Search files... (/)">
+        </div>
+
+        <div class="filter-container">
+          <select id="filter-select" class="filter-select">
+            <option value="">All Files</option>
+            <option value=".js,.jsx,.mjs,.cjs">JavaScript</option>
+            <option value=".ts,.tsx">TypeScript</option>
+            <option value=".py">Python</option>
+            <option value=".go">Go</option>
+            <option value=".rs">Rust</option>
+            <option value=".java">Java</option>
+            <option value=".c,.cpp,.h,.hpp">C/C++</option>
+            <option value=".rb">Ruby</option>
+            <option value=".php">PHP</option>
+            <option value=".css,.scss,.sass,.less">Styles</option>
+            <option value=".html,.htm,.vue,.svelte">Templates</option>
+            <option value=".json,.yaml,.yml,.toml">Config</option>
+            <option value=".md,.mdx">Markdown</option>
+          </select>
+        </div>
+
+        <div class="layout-toggle">
+          <button id="layout-force" class="layout-btn active" title="Force-directed layout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="2"/>
+              <circle cx="6" cy="6" r="2"/>
+              <circle cx="18" cy="6" r="2"/>
+              <circle cx="6" cy="18" r="2"/>
+              <circle cx="18" cy="18" r="2"/>
+              <path d="M8 8l2.5 2.5M14 8l-2.5 2.5M8 16l2.5-2.5M14 16l-2.5-2.5"/>
+            </svg>
+          </button>
+          <button id="layout-radial" class="layout-btn" title="Radial layout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="2"/>
+              <circle cx="12" cy="12" r="6" stroke-dasharray="2 2"/>
+              <circle cx="12" cy="12" r="10" stroke-dasharray="2 2"/>
+            </svg>
+          </button>
+          <button id="layout-hierarchical" class="layout-btn" title="Hierarchical layout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="2" width="6" height="4" rx="1"/>
+              <rect x="3" y="10" width="6" height="4" rx="1"/>
+              <rect x="15" y="10" width="6" height="4" rx="1"/>
+              <rect x="3" y="18" width="6" height="4" rx="1"/>
+              <rect x="15" y="18" width="6" height="4" rx="1"/>
+              <path d="M12 6v4M6 14v4M18 14v4M12 10h-6M12 10h6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="control-bar-right">
+        <button id="github-btn" class="btn btn-secondary" title="Clone GitHub repository">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          GitHub
+        </button>
+        <div class="stats-container">
+          <div class="stat">
+            <span class="stat-value" id="stat-files">0</span>
+            <span class="stat-label">Files</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-connections">0</span>
+            <span class="stat-label">Connections</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-changes">0</span>
+            <span class="stat-label">Changes</span>
+          </div>
+        </div>
+
+        <div class="connection-status" id="connection-status">
+          <span class="status-dot"></span>
+          <span class="status-text">Connecting...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Graph Container -->
+      <div class="graph-container" id="graph-container">
+        <svg id="graph-svg"></svg>
+        <canvas id="graph-canvas" style="display: none;"></canvas>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state">
+          <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+          </svg>
+          <h2>No Codebase Loaded</h2>
+          <p>Enter a repository path above to visualize your code</p>
+          <div class="empty-hint">
+            <code>node server.js /path/to/repo</code>
+            <span>or use the input above</span>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading-state" id="loading-state" style="display: none;">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">Scanning codebase...</div>
+          <div class="loading-progress">
+            <div class="progress-bar">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">0%</div>
+          </div>
+        </div>
+
+        <!-- Minimap -->
+        <div class="minimap" id="minimap">
+          <svg id="minimap-svg"></svg>
+          <div class="minimap-viewport" id="minimap-viewport"></div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend" id="legend">
+          <div class="legend-header">
+            <span>File Types</span>
+            <button class="legend-toggle" id="legend-toggle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="18 15 12 9 6 15"/>
+              </svg>
+            </button>
+          </div>
+          <div class="legend-content" id="legend-content">
+            <div class="legend-item"><span class="legend-color" style="background: #f7df1e;"></span><span>JavaScript</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #3178c6;"></span><span>TypeScript</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #3776ab;"></span><span>Python</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #00add8;"></span><span>Go</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #dea584;"></span><span>Rust</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #cc342d;"></span><span>Ruby</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #264de4;"></span><span>CSS</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #e34c26;"></span><span>HTML</span></div>
+            <div class="legend-item"><span class="legend-color" style="background: #6e7681;"></span><span>Other</span></div>
+            <div class="legend-divider"></div>
+            <div class="legend-item"><span class="legend-indicator legend-added"></span><span>Added</span></div>
+            <div class="legend-item"><span class="legend-indicator legend-modified"></span><span>Modified</span></div>
+            <div class="legend-item"><span class="legend-indicator legend-deleted"></span><span>Deleted</span></div>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts -->
+        <div class="shortcuts-hint" id="shortcuts-hint">
+          Press <kbd>?</kbd> for shortcuts
+        </div>
+      </div>
+
+      <!-- Side Panel -->
+      <aside class="side-panel" id="side-panel">
+        <div class="panel-header">
+          <h3 class="panel-title" id="panel-title">File Details</h3>
+          <button class="panel-close" id="panel-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="panel-content" id="panel-content">
+          <div class="panel-empty">
+            <p>Click on a node to view file details</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Activity Log (Bottom Panel) -->
+    <div class="activity-log" id="activity-log">
+      <div class="log-header">
+        <div class="log-header-left">
+          <svg class="log-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span class="log-title">Activity Log</span>
+          <span class="log-count" id="log-count">0 events</span>
+        </div>
+        <div class="log-header-right">
+          <select class="log-filter" id="log-filter">
+            <option value="">All Events</option>
+            <option value="add">Added</option>
+            <option value="change">Modified</option>
+            <option value="unlink">Deleted</option>
+          </select>
+          <button class="log-btn" id="log-clear" title="Clear log">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+          </button>
+          <button class="log-btn" id="log-export" title="Export log">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+          </button>
+          <button class="log-toggle" id="log-toggle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="log-content" id="log-content">
+        <div class="log-empty" id="log-empty">
+          <p>No activity yet. Start watching a directory to see file changes here.</p>
+        </div>
+        <div class="log-entries" id="log-entries"></div>
+      </div>
+    </div>
+
+    <!-- Terminal Panel -->
+    <div class="terminal-panel" id="terminal-panel">
+      <div class="terminal-header">
+        <div class="terminal-header-left">
+          <svg class="terminal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span class="terminal-title">Terminal</span>
+          <kbd class="terminal-shortcut">T</kbd>
+        </div>
+        <div class="terminal-header-right">
+          <button class="terminal-btn" id="terminal-clear" title="Clear terminal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+          </button>
+          <button class="terminal-toggle" id="terminal-toggle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="terminal-content" id="terminal-content"></div>
+    </div>
+
+    <!-- Claude Activity Panel -->
+    <div class="claude-panel" id="claude-panel">
+      <div class="claude-header">
+        <div class="claude-header-left">
+          <span class="claude-icon-header">&#x1F916;</span>
+          <span class="claude-title">Claude Activity</span>
+        </div>
+        <div class="claude-header-right">
+          <button class="claude-btn" id="claude-clear" title="Clear">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+          </button>
+          <button class="claude-toggle" id="claude-toggle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="claude-content">
+        <div class="claude-context">
+          <div class="claude-context-section" style="display: none;">
+            <div class="claude-context-label">User Prompt</div>
+            <div class="claude-context-text" id="claude-prompt"></div>
+          </div>
+          <div class="claude-context-section" style="display: none;">
+            <div class="claude-context-label">Claude's Plan</div>
+            <div class="claude-context-text" id="claude-reasoning"></div>
+          </div>
+          <div class="claude-context-section">
+            <div class="claude-context-label">Changes</div>
+            <div class="claude-changes" id="claude-changes">
+              <p class="claude-empty">No changes yet</p>
+            </div>
+          </div>
+        </div>
+        <div class="claude-activity-list" id="claude-activity-list"></div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Context Menu -->
+    <div class="context-menu" id="context-menu" style="display: none;">
+      <button class="context-menu-item" data-action="focus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        Focus on connections
+      </button>
+      <button class="context-menu-item" data-action="copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+        </svg>
+        Copy path
+      </button>
+      <button class="context-menu-item" data-action="pin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v8m0 0l3-3m-3 3L9 7"/>
+          <circle cx="12" cy="14" r="4"/>
+          <path d="M12 18v4"/>
+        </svg>
+        Pin position
+      </button>
+      <div class="context-menu-divider"></div>
+      <button class="context-menu-item" data-action="hide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+        Hide node
+      </button>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div class="modal" id="shortcuts-modal" style="display: none;">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Keyboard Shortcuts</h3>
+          <button class="modal-close" id="shortcuts-modal-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="shortcuts-grid">
+            <div class="shortcut-group">
+              <h4>Navigation</h4>
+              <div class="shortcut"><kbd>Space</kbd><span>Pause/resume simulation</span></div>
+              <div class="shortcut"><kbd>R</kbd><span>Reset zoom</span></div>
+              <div class="shortcut"><kbd>F</kbd><span>Focus on selected</span></div>
+              <div class="shortcut"><kbd>+</kbd> / <kbd>-</kbd><span>Zoom in/out</span></div>
+            </div>
+            <div class="shortcut-group">
+              <h4>Panels</h4>
+              <div class="shortcut"><kbd>S</kbd><span>Toggle side panel</span></div>
+              <div class="shortcut"><kbd>L</kbd><span>Toggle activity log</span></div>
+              <div class="shortcut"><kbd>/</kbd><span>Focus search</span></div>
+              <div class="shortcut"><kbd>Esc</kbd><span>Close panels/deselect</span></div>
+            </div>
+            <div class="shortcut-group">
+              <h4>Graph</h4>
+              <div class="shortcut"><kbd>Click</kbd><span>Select node</span></div>
+              <div class="shortcut"><kbd>Double-click</kbd><span>Pin/unpin node</span></div>
+              <div class="shortcut"><kbd>Right-click</kbd><span>Context menu</span></div>
+              <div class="shortcut"><kbd>Drag</kbd><span>Move node</span></div>
+            </div>
+            <div class="shortcut-group">
+              <h4>Other</h4>
+              <div class="shortcut"><kbd>?</kbd><span>Show shortcuts</span></div>
+              <div class="shortcut"><kbd>Ctrl</kbd> + <kbd>S</kbd><span>Rescan directory</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GitHub Modal -->
+    <div class="modal" id="github-modal" style="display: none;">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>GitHub Repositories</h3>
+          <button class="modal-close" id="github-modal-close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="github-tabs">
+          <button class="github-tab active" id="github-tab-clone">Clone</button>
+          <button class="github-tab" id="github-tab-recent">Recent</button>
+        </div>
+        <div class="modal-body">
+          <div id="github-content-clone">
+            <div class="form-group">
+              <label for="github-url">Repository URL</label>
+              <input type="text" id="github-url" class="form-input" placeholder="https://github.com/user/repo or user/repo">
+            </div>
+            <div class="form-group">
+              <label for="github-branch">Branch (optional)</label>
+              <input type="text" id="github-branch" class="form-input" placeholder="main">
+            </div>
+            <div class="github-progress" id="github-progress" style="display: none;">
+              <div class="progress-bar">
+                <div class="progress-fill" id="github-progress-fill"></div>
+              </div>
+              <div class="progress-text" id="github-progress-text"></div>
+            </div>
+            <button id="github-clone-btn" class="btn btn-primary btn-block">Clone Repository</button>
+          </div>
+          <div id="github-content-recent" style="display: none;">
+            <div class="github-recent-list" id="github-recent-list">
+              <p class="github-empty">No recent repositories</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <!-- xterm.js for terminal -->
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-web-links@0.9.0/lib/xterm-addon-web-links.min.js"></script>
+
+  <!-- Application scripts -->
+  <script src="js/socket.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/github.js"></script>
+  <script src="js/claude-activity.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
